@@ -5,12 +5,16 @@ public class Location {
     private int id;
     private double economicWealth;
     private LocationResource[] resources;
+    private double x;
+    private double y;
 
-    Location(String name, int id, double economicWealth, LocationResource[] resources) {
+    Location(String name, int id, double economicWealth, LocationResource[] resources, double x, double y) {
         this.name = name;
         this.id = id;
         this.economicWealth = economicWealth;
         this.resources = resources;
+        this.x = x;
+        this.y = y;
     }
 
     public String getName() {
@@ -27,6 +31,14 @@ public class Location {
 
     public double getEconomicWealth() {
         return economicWealth;
+    }
+
+    double getX() {
+        return x;
+    }
+
+    double getY() {
+        return y;
     }
 
 }

@@ -22,7 +22,12 @@ public class Resource {
         return result;
     }
 
-    public String getName() {
+    String getName() {
         return name;
     }
+
+    int getBaseValue() {
+        return baseValue;
+    }
+
 }
