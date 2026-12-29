@@ -1,5 +1,6 @@
 package net.paul;
 
+import java.util.InputMismatchException;
 import java.util.Scanner;
 
 public class Main {
@@ -16,15 +17,19 @@ public class Main {
         System.out.println("[2] Exit\n");
         System.out.print("-> ");
 
-        switch (sc.nextInt()) {
-            case 1:
-                createNewGame();
-                break;
-            case 2:
-                System.exit(0);
-                break;
-            default:
-                System.out.println("Value not allowed");
+        try {
+            switch (sc.nextInt()) {
+                case 1:
+                    createNewGame();
+                    break;
+                case 2:
+                    System.exit(0);
+                    break;
+                default:
+                    System.out.println("Value not allowed");
+            }
+        } catch (Exception e) {
+            System.out.println("Input denied - Value not allowed");
         }
     }
 
