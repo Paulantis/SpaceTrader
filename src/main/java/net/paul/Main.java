@@ -1,6 +1,5 @@
 package net.paul;
 
-import java.util.InputMismatchException;
 import java.util.Scanner;
 
 public class Main {
@@ -17,42 +16,26 @@ public class Main {
         System.out.println("[2] Exit\n");
         System.out.print("-> ");
 
-        try {
-            switch (sc.nextInt()) {
-                case 1:
-                    createNewGame();
-                    break;
-                case 2:
-                    System.exit(0);
-                    break;
-                default:
-                    System.out.println("Value not allowed");
-            }
-        } catch (Exception e) {
-            System.out.println("Input denied - Value not allowed");
+        switch (sc.nextInt()) {
+            case 1:
+                createNewGame();
+                break;
+            case 2:
+                System.exit(0);
+                break;
+            default:
+                System.out.println("Value not allowed");
         }
     }
 
     static void createNewGame() {
+        Resource iron = new Resource(1, "Iron", 30);
+        Resource copper = new Resource(2, "Copper", 30);
+        Resource coal = new Resource(3, "Coal", 20);
+        Resource titanium = new Resource(4, "Titanium", 80);
+        Resource aluminum = new Resource(5, "Aluminum", 25);
+        Resource plastic = new Resource(6, "Plastic", 15);
 
-        //Setup Ressources
-        Resource iron = new Resource(1, "Iron", 30, 1.0);
-        Resource copper = new Resource(2, "Copper", 30, 1.1);
-        Resource coal = new Resource(3, "Coal", 20, 1.5);
-        Resource titanium = new Resource(4, "Titanium", 80, 1.4);
-        Resource aluminum = new Resource(5, "Aluminum", 25, 1.6);
-        Resource plastic = new Resource(6, "Plastic", 15, 2.5);
-
-
-        //Setup Locations
-        Location earth = new Location("Earth", 1, 1.3, true);
-        Location moon = new Location("Moon", 2, 1.1, new Resource[] {iron, copper, titanium});
-        Location mars = new Location("Mars", 3, 1.5, new Resource[] {iron, copper, coal, aluminum, plastic, titanium});
-        Location venus = new Location("Venus", 4, 0.9, new Resource[] {iron, titanium, plastic, coal});
-        Location mercury = new Location("Mercury", 5, 1.01, new Resource[] {copper, plastic, coal, aluminum});
-
-
-        //Setup Local Ressources
         LocationResource[] earthResources = {
                 new LocationResource(2.0, 16, iron),
                 new LocationResource(2.0, 16, copper),
@@ -96,20 +79,23 @@ public class Main {
         };
 
 
-        //Location DEBUG
+        Location earth = new Location("Earth", 1, 1.3, earthResources);
+        Location moon = new Location("Moon", 2, 1.1, moonResources);
+        Location mars = new Location("Mars", 3, 1.5, marsResources);
+        Location venus = new Location("Venus", 4, 0.9, venusResources);
+        Location mercury = new Location("Mercury", 5, 1.01, mercuryResources);
+
         Location[] locations = {earth, moon, mars, venus, mercury};
         for (int i = locations.length; i > 0; i--) {
             System.out.print(locations[i-1].getName() + " | " + locations[i-1].getId() + " | " + locations[i-1].getEconomicWealth() + " | ");
-            Resource[] resources = locations[i-1].getRessources();
-            for (int r = resources.length; r > 0; --r) {
-                System.out.print(resources[r-1].getName());
-                System.out.print(", ");
+            LocationResource[] locationResources = locations[i-1].getResources();
+            for (int r = locationResources.length; r > 0; r--) {
+                System.out.print(locationResources[r-1].getResource().getName() + ", ");
             }
             System.out.println(";");
+
         }
 
-
-        //Setup Player
         Player player = new Player(earth, 100);
 
         controlScreen(player);
