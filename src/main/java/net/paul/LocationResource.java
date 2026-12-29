@@ -1,18 +1,18 @@
 package net.paul;
 
-public class LocationRessource {
+public class LocationResource {
     private double localRichness;
     private int localStock;
     private int maxStock;
-    private Ressource ressource;
+    private Resource resource;
     private double stabilityFactor = 1.0;
     private double demand;
 
 
-    LocationRessource (double localRichness, int localStock, Ressource ressource) {
+    LocationResource(double localRichness, int localInitialStock, Resource resource) {
         this.localRichness = localRichness;
-        this.localStock = localStock;
-        this.ressource = ressource;
+        this.localStock = localInitialStock;
+        this.resource = resource;
     }
 
 }

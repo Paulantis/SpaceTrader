@@ -3,7 +3,7 @@ package net.paul;
 public class Location {
     private String name;
     private int id;
-    private Ressource[] ressources;
+    private Resource[] resources;
     private double economicWealth;
 
     Location(String name, int id, double economicWealth) {
@@ -12,17 +12,17 @@ public class Location {
         this.economicWealth = economicWealth;
     }
 
-    Location(String name, int id, double economicWealth, Ressource[] ressources) {
+    Location(String name, int id, double economicWealth, Resource[] resources) {
         this(name, id, economicWealth);
-        this.ressources = ressources;
+        this.resources = resources;
     }
 
-    Location(String name, int id, double economicWealth, boolean anyRessource) {
+    Location(String name, int id, double economicWealth, boolean anyResource) {
         this(name, id, economicWealth);
-        if (anyRessource) {
-            this.ressources = Ressource.getAll();
+        if (anyResource) {
+            this.resources = Resource.getAll();
         } else {
-            this.ressources = new Ressource[0];
+            this.resources = new Resource[0];
         }
     }
 
@@ -36,8 +36,8 @@ public class Location {
         return id;
     }
 
-    public Ressource[] getRessources() {
-        return ressources;
+    public Resource[] getRessources() {
+        return resources;
     }
 
     public double getEconomicWealth() {
