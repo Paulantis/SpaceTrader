@@ -2,6 +2,7 @@ package net.paul;
 
 public class Player {
     private int cargoSize;
+    private Resource[] cargo = new Resource[cargoSize];
     private Location currentPosition;
     private int money;
     private double speed = 0.05;

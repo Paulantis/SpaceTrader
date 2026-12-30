@@ -30,7 +30,7 @@ public class Main {
     static Player player;
     static Location pendingDestination;
     static int REBALANCE_CONST = 10;
-    static double CONSUMPTION_RATE = -0.1;
+    static double CONSUMPTION_RATE = 0.008;
 
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
@@ -137,15 +137,7 @@ public class Main {
 
         //DEBUG: ecoCALCULATION
 
-        for (int i = locations.length; i > 0; i--) {
-            System.out.print(locations[i-1].getName() + " | " + locations[i-1].getId() + " | " + locations[i-1].getEconomicWealth() + " | ");
-            LocationResource[] locationResources = locations[i-1].getResources();
-            for (int r = locationResources.length; r > 0; r--) {
-                System.out.print(locationResources[r-1].getResource().getName() + " " + locationResources[r-1].getValue() + " " + locationResources[r-1].getDemand() + ", ");
-            }
-            System.out.println(";");
-
-        }
+        debugEconomics();
 
         player = new Player(earth, 100);
     }
@@ -196,8 +188,6 @@ public class Main {
         for (int j = locations.length; j > 0; j--) {
             if (input != player.getCurrentPosition().getId()) {
                 if (input == j) {
-                    //DEBUG
-                    System.out.println(player.getCurrentPosition().getName());
 
                     pendingDestination = locations[j-1];
                     return GameState.TRAVELING;
@@ -249,6 +239,8 @@ public class Main {
         runStockRebalancing(travelTime);
         runEconomicCalculation();
 
+        debugEconomics();
+
         System.out.println("Travel was completed successfully!");
         return GameState.LOCATION_MENU;
     }
@@ -256,6 +248,10 @@ public class Main {
 
 
     static GameState handleTradeMenu() {
+        System.out.println("\n\n\n\n\n");
+        System.out.println("+---------------------Trade---------------------+\n");
+
+
         return GameState.EXIT;
     }
 
@@ -275,15 +271,31 @@ public class Main {
 
     static void runStockRebalancing(double travelTime) {
         for (Location location : locations) {
-            System.out.print(location.getName() + ": ");
             for (LocationResource res : location.getResources()) {
                 double production = res.getLocalRichness() * (travelTime / REBALANCE_CONST);
                 double consumption = res.getLocalStock() * CONSUMPTION_RATE * travelTime;
                 res.setLocalStock(res.getLocalStock() + production - consumption);
-                //DEBUG
+            }
+        }
+    }
+
+    static void debugEconomics() {
+        for (Location location : locations) {
+            System.out.print(location.getName() + ": ");
+            for (LocationResource res : location.getResources()) {
                 System.out.print(res.getResource().getName() + " : " + res.getLocalStock() + "/" + res.getMaxStock() + " | ");
             }
-            System.out.println("");
+            System.out.println("\n");
+        }
+
+        for (int i = locations.length; i > 0; i--) {
+            System.out.print(locations[i-1].getName() + " | " + locations[i-1].getId() + " | " + locations[i-1].getEconomicWealth() + " | ");
+            LocationResource[] locationResources = locations[i-1].getResources();
+            for (int r = locationResources.length; r > 0; r--) {
+                System.out.print(locationResources[r-1].getResource().getName() + " " + locationResources[r-1].getValue() + " " + locationResources[r-1].getDemand() + ", ");
+            }
+            System.out.println(";");
+
         }
     }
 }

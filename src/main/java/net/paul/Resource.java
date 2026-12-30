@@ -30,4 +30,7 @@ public class Resource {
         return baseValue;
     }
 
+    int getId() {
+        return id;
+    }
 }
