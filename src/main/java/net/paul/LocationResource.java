@@ -2,7 +2,8 @@ package net.paul;
 
 public class LocationResource {
     private double localRichness;
-    private int localStock;
+    private double richnessFactor;
+    private double localStock;
     private int maxStock = 64;
     private Resource resource;
     private double stabilityFactor = 1.0;
@@ -10,10 +11,12 @@ public class LocationResource {
     private int value;
 
 
+
     LocationResource(double localRichness, int localInitialStock, Resource resource) {
         this.localRichness = localRichness;
         this.localStock = localInitialStock;
         this.resource = resource;
+        this.richnessFactor = 1.0 / Math.sqrt(Math.max(0.05, localRichness));
     }
 
     Resource getResource() {
@@ -33,19 +36,23 @@ public class LocationResource {
     }
 
     int getLocalStock() {
-        return localStock;
+        return (int) Math.floor(localStock);
+    }
+
+    void setLocalStock(double stock) {
+        this.localStock = Math.clamp(stock, 0, maxStock);
     }
 
     int getMaxStock() {
         return maxStock;
     }
 
-    void calcDemand(int localStock, int maxStock, double localRichness) {
-        this.demand = (maxStock - localStock)/localRichness;
+    void calcDemand() {
+        this.demand = 0.5 + Math.clamp((double) (maxStock - localStock) / maxStock, 0.0, 1.0);
     }
 
-    void calcValue(double demand, double localRichness, int baseValue, double economicWealth) {
-        this.value = (int) Math.round((baseValue * (demand + economicWealth))/localRichness);
+    void calcValue(double economicWealth) {
+        this.value = Math.max(1, (int) Math.round(resource.getBaseValue() * demand * economicWealth * richnessFactor));
     }
 
 }

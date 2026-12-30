@@ -9,17 +9,51 @@ FIXME:
  */
 package net.paul;
 
-import java.time.LocalTime;
+
 import java.util.Scanner;
 
 public class Main {
-    static Scanner sc = new Scanner(System.in);
+    private static final Scanner sc = new Scanner(System.in);
 
-    public static void main(String[] args) {
-        createMainMenu();
+    enum GameState {
+        START_MENU,
+        LOCATION_MENU,
+        TRAVEL_MENU,
+        TRAVELING,
+        TRADE_MENU,
+        SHIP_MENU,
+        EXIT
     }
 
-    static void createMainMenu() {
+    static GameState state;
+    static Location[] locations;
+    static Player player;
+    static Location pendingDestination;
+    static int REBALANCE_CONST = 10;
+    static double CONSUMPTION_RATE = -0.1;
+
+    private static final long NANOS_PER_SECOND = 1_000_000_000L;
+
+    static void run() {
+        while (state != GameState.EXIT) {
+            state = switch (state) {
+                case START_MENU -> handleStartMenu();
+                case LOCATION_MENU -> handleLocationMenu();
+                case TRAVEL_MENU -> handleTravelMenu();
+                case TRAVELING -> handleTravel();
+                case TRADE_MENU -> handleTradeMenu();
+                case SHIP_MENU -> handleShipMenu();
+                case EXIT -> GameState.EXIT;
+            };
+        }
+    }
+
+    public static void main(String[] args) {
+        state = GameState.START_MENU;
+        run();
+    }
+
+    static GameState handleStartMenu() {
         System.out.println("\n\n\n\n\n");
         System.out.println("+---------------------SpaceMarket---------------------+\n");
         System.out.println("[1] Start Game");
@@ -29,12 +63,12 @@ public class Main {
         switch (sc.nextInt()) {
             case 1:
                 createNewGame();
-                break;
+                return GameState.LOCATION_MENU;
             case 2:
-                System.exit(0);
-                break;
+                return GameState.EXIT;
             default:
                 System.out.println("Value not allowed");
+                return GameState.START_MENU;
         }
     }
 
@@ -95,17 +129,13 @@ public class Main {
         Location venus = new Location("Venus", 4, 0.9, venusResources, -0.67, 0.26);
         Location mercury = new Location("Mercury", 5, 1.01, mercuryResources, -0.02, -0.46);
 
-        Location[] locations = {earth, moon, mars, venus, mercury};
+        locations = new Location[]{earth, moon, mars, venus, mercury};
 
         //Calculate Initial Value & Demand
 
-        for (int i = locations.length; i > 0; i--) {
-            LocationResource[] resources = locations[i-1].getResources();
-            for (int j = resources.length; j > 0; j--) {
-                resources[j-1].calcDemand(resources[j-1].getLocalStock(), resources[j-1].getMaxStock(), resources[j-1].getLocalRichness());
-                resources[j-1].calcValue(resources[j-1].getDemand(), resources[j-1].getLocalRichness(), resources[j-1].getResource().getBaseValue(), locations[i-1].getEconomicWealth());
-            }
-        }
+        runEconomicCalculation();
+
+        //DEBUG: ecoCALCULATION
 
         for (int i = locations.length; i > 0; i--) {
             System.out.print(locations[i-1].getName() + " | " + locations[i-1].getId() + " | " + locations[i-1].getEconomicWealth() + " | ");
@@ -117,12 +147,11 @@ public class Main {
 
         }
 
-        Player player = new Player(earth, 100);
-
-        controlScreen(player, locations);
+        player = new Player(earth, 100);
     }
 
-    static void controlScreen(Player player, Location[] locations) {
+
+    static GameState handleLocationMenu() {
         System.out.println("\n\n\n\n\n");
         System.out.println("+---------------------" + player.getCurrentPosition().getName() + "---------------------+\n");
         System.out.println(player.getMoney() + "$\n");
@@ -134,21 +163,20 @@ public class Main {
 
         switch (sc.nextInt()) {
             case 1:
-                break;
+                return GameState.TRADE_MENU;
             case 2:
-                travelScreen(player, locations);
-                break;
+                return GameState.TRAVEL_MENU;
             case 3:
-                break;
+                return GameState.SHIP_MENU;
             case 0:
-                System.exit(0);
-                break;
+                return GameState.EXIT;
             default:
                 System.out.println("Value not allowed!");
+                return GameState.LOCATION_MENU;
         }
     }
 
-    static void travelScreen(Player player, Location[] locations) {
+    static GameState handleTravelMenu() {
         System.out.println("\n\n\n\n\n");
         System.out.println("+---------------------" + player.getCurrentPosition().getName() + "---------------------+\n");
 
@@ -168,47 +196,94 @@ public class Main {
         for (int j = locations.length; j > 0; j--) {
             if (input != player.getCurrentPosition().getId()) {
                 if (input == j) {
-                    player.setCurrentPosition(locations[j - 1]);
-                    travelTimeScreen(player, locations[j], locations);
+                    //DEBUG
+                    System.out.println(player.getCurrentPosition().getName());
+
+                    pendingDestination = locations[j-1];
+                    return GameState.TRAVELING;
                 }
-            } else {
-                controlScreen(player, locations);
             }
         }
+
+        System.out.println("Travel could either not be started or failed to finish!");
+        return GameState.LOCATION_MENU;
     }
 
-    static void travelTimeScreen(Player player, Location destination, Location[] locations) {
-        double travelTime = player.calcTravelTime(player.calcDistancefromPosition(destination), player.getSpeed());
+    static GameState handleTravel() {
+        if (pendingDestination == null) return GameState.LOCATION_MENU;
+
+        double travelTime = player.calcTravelTime(player.calcDistancefromPosition(pendingDestination), player.getSpeed());
+
+        if (!Double.isFinite(travelTime) || travelTime < 0) return GameState.LOCATION_MENU;
+
         System.out.println("Travel Initiated");
 
-        double startTime = System.currentTimeMillis()/1000;
-        int estimatedArrivalTime = (int) Math.round(startTime + travelTime);
-        int remainingTravelTime = (int) Math.round(travelTime);
+        long durationNanos = Math.round(travelTime * NANOS_PER_SECOND);
+        long estimatedArrivalTime = System.nanoTime() + durationNanos;
 
-        while ((System.currentTimeMillis()/1000) < estimatedArrivalTime) {
-            System.out.println(remainingTravelTime);
-            remainingTravelTime -= 1;
+        while (true) {
+            long remainingNanos = estimatedArrivalTime - System.nanoTime();
+            if (remainingNanos <= 0) {
+                break;
+            }
+
+            long remainingTravelTime = (long) Math.ceil(remainingNanos / (double) NANOS_PER_SECOND);
+            System.out.println(remainingTravelTime + "s");
+
+            long remainingMillis = remainingNanos / 1_000_000L;
+            long sleepMillis = Math.clamp(remainingMillis, 1L, 1000L);
+
             try {
-                Thread.sleep(1000);
+                Thread.sleep(sleepMillis);
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 throw new RuntimeException(e);
             }
         }
 
-        controlScreen(player, locations);
+        player.setCurrentPosition(pendingDestination);
+        pendingDestination = null;
+
+        System.out.println(travelTime);
+
+        runStockRebalancing(travelTime);
+        runEconomicCalculation();
+
+        System.out.println("Travel was completed successfully!");
+        return GameState.LOCATION_MENU;
     }
 
 
 
-    static void tradeScreen() {
-
+    static GameState handleTradeMenu() {
+        return GameState.EXIT;
     }
 
-    void runEconomicRecalculation() {
-
+    static GameState handleShipMenu() {
+        return GameState.EXIT;
     }
 
-    void runStockRebalancing() {
+    static void runEconomicCalculation() {
+        for (int i = locations.length; i > 0; i--) {
+            LocationResource[] resources = locations[i-1].getResources();
+            for (int j = resources.length; j > 0; j--) {
+                resources[j-1].calcDemand();
+                resources[j-1].calcValue(locations[i-1].getEconomicWealth());
+            }
+        }
+    }
 
+    static void runStockRebalancing(double travelTime) {
+        for (Location location : locations) {
+            System.out.print(location.getName() + ": ");
+            for (LocationResource res : location.getResources()) {
+                double production = res.getLocalRichness() * (travelTime / REBALANCE_CONST);
+                double consumption = res.getLocalStock() * CONSUMPTION_RATE * travelTime;
+                res.setLocalStock(res.getLocalStock() + production - consumption);
+                //DEBUG
+                System.out.print(res.getResource().getName() + " : " + res.getLocalStock() + "/" + res.getMaxStock() + " | ");
+            }
+            System.out.println("");
+        }
     }
 }
