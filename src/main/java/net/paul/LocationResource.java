@@ -6,21 +6,27 @@ public class LocationResource {
     private double localStock;
     private int maxStock = 64;
     private Resource resource;
-    private double stabilityFactor = 1.0;
     private double demand;
     private int value;
-
+    private boolean available;
 
 
     LocationResource(double localRichness, int localInitialStock, Resource resource) {
         this.localRichness = localRichness;
         this.localStock = localInitialStock;
         this.resource = resource;
-        this.richnessFactor = 1.0 / Math.sqrt(Math.max(0.05, localRichness));
+        this.richnessFactor = 1.0 / Math.sqrt(Math.max(0.1, localRichness));
     }
 
     Resource getResource() {
         return resource;
+    }
+
+    boolean getAvailable() {
+        if (localStock >= 1) {
+            return true;
+        }
+        return false;
     }
 
     double getDemand() {

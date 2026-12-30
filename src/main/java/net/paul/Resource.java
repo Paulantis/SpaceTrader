@@ -1,5 +1,7 @@
 package net.paul;
 
+import java.util.HashMap;
+
 public class Resource {
     private int id;
     private String name;
@@ -33,4 +35,6 @@ public class Resource {
     int getId() {
         return id;
     }
+
+
 }

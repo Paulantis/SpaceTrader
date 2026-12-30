@@ -21,6 +21,9 @@ public class Main {
         TRAVEL_MENU,
         TRAVELING,
         TRADE_MENU,
+        TRADING,
+        BUY,
+        SELL,
         SHIP_MENU,
         EXIT
     }
@@ -29,6 +32,7 @@ public class Main {
     static Location[] locations;
     static Player player;
     static Location pendingDestination;
+    static LocationResource pendingTrade;
     static int REBALANCE_CONST = 10;
     static double CONSUMPTION_RATE = 0.008;
 
@@ -42,6 +46,9 @@ public class Main {
                 case TRAVEL_MENU -> handleTravelMenu();
                 case TRAVELING -> handleTravel();
                 case TRADE_MENU -> handleTradeMenu();
+                case TRADING -> handleTrade();
+                case BUY -> handleBuy();
+                case SELL -> handleSell();
                 case SHIP_MENU -> handleShipMenu();
                 case EXIT -> GameState.EXIT;
             };
@@ -76,7 +83,7 @@ public class Main {
         Resource iron = new Resource(1, "Iron", 30);
         Resource copper = new Resource(2, "Copper", 30);
         Resource coal = new Resource(3, "Coal", 20);
-        Resource titanium = new Resource(4, "Titanium", 80);
+        Resource titanium = new Resource(4, "Titanium", 50);
         Resource aluminum = new Resource(5, "Aluminum", 25);
         Resource plastic = new Resource(6, "Plastic", 15);
 
@@ -91,9 +98,9 @@ public class Main {
         LocationResource[] moonResources = {
                 new LocationResource(2.5, 24, iron),
                 new LocationResource(1.0, 8, copper),
-                new LocationResource(0.1, 0, coal),
-                new LocationResource(0.1, 0, plastic),
-                new LocationResource(0.1, 0, aluminum),
+                new LocationResource(0.0, 0, coal),
+                new LocationResource(0.0, 0, plastic),
+                new LocationResource(0.0, 0, aluminum),
                 new LocationResource(1.0, 12, titanium)
         };
         LocationResource[] marsResources = {
@@ -108,17 +115,17 @@ public class Main {
                 new LocationResource(1.0, 8, iron),
                 new LocationResource(0.5, 4, copper),
                 new LocationResource(1.0, 16, coal),
-                new LocationResource(0.1, 0, titanium),
-                new LocationResource(0.1, 0, aluminum),
+                new LocationResource(0.0, 0, titanium),
+                new LocationResource(0.0, 0, aluminum),
                 new LocationResource(2.0, 24, plastic),
         };
 
         LocationResource[] mercuryResources = {
-                new LocationResource(0.1, 0, iron),
+                new LocationResource(0.0, 0, iron),
                 new LocationResource(3.0, 32, copper),
                 new LocationResource(1.0, 16, coal),
                 new LocationResource(0.5, 8, aluminum),
-                new LocationResource(0.1, 0, titanium),
+                new LocationResource(0.0, 0, titanium),
                 new LocationResource(0.5, 4, plastic),
         };
 
@@ -181,6 +188,7 @@ public class Main {
                 System.out.println("[" + "●" + "]" + "Your Location");
             }
         }
+        System.out.println("[0] Back");
         System.out.print("-> ");
 
         int input = sc.nextInt();
@@ -191,7 +199,7 @@ public class Main {
 
                     pendingDestination = locations[j-1];
                     return GameState.TRAVELING;
-                }
+                } else  if (input == 0) return GameState.LOCATION_MENU;
             }
         }
 
@@ -250,9 +258,118 @@ public class Main {
     static GameState handleTradeMenu() {
         System.out.println("\n\n\n\n\n");
         System.out.println("+---------------------Trade---------------------+\n");
+        System.out.println("   | Resource | Price/Unit | Available | Cargo");
 
+        int i = 1;
+
+        for (LocationResource res : player.getCurrentPosition().getResources()) {
+            System.out.println("[" + i++ + "] " + res.getResource().getName() + " | " + res.getValue() + "$ | " + res.getAvailable() + " | " + player.getAmount(res.getResource()));
+        }
+
+        System.out.println("[0] Back");
+
+        System.out.print("-> ");
+
+        int input = sc.nextInt();
+        for (LocationResource res : player.getCurrentPosition().getResources()) {
+            if (input == i) {
+                pendingTrade = res;
+                System.out.println("Trading " + i);
+                return GameState.TRADING;
+            } else if (input == 0) return GameState.LOCATION_MENU;
+        }
 
         return GameState.EXIT;
+    }
+
+    static GameState handleTrade() {
+        System.out.println("\n\n\n\n\n");
+        System.out.println("+---------------------Trading---------------------+\n");
+
+        System.out.println("Trading: " + pendingTrade.getResource().getName() + "\n");
+
+        System.out.println("[1] Buy");
+        System.out.println("[2] Sell");
+        System.out.println("[0] Back");
+        System.out.print("-> ");
+
+        switch (sc.nextInt()) {
+            case 1:
+                return GameState.BUY;
+            case 2:
+                return GameState.SELL;
+            default:
+                System.out.println("Value is not allowed");
+                return GameState.TRADING;
+        }
+    }
+
+    static GameState handleBuy() {
+        System.out.println("\n\n\n\n\n");
+        System.out.println("+---------------------Buy---------------------+\n");
+
+        System.out.println("Buying: " + pendingTrade.getResource().getName() + "\n");
+
+        System.out.println("Choose an amount to buy");
+        System.out.print("-> ");
+
+        int amount = sc.nextInt();
+        int price = pendingTrade.getValue() * amount;
+
+        if (handleTradeFinish(amount, price)) {
+            if (player.addCargo(pendingTrade.getResource(), amount)) {
+                player.removeMoney(price);
+                pendingTrade = null;
+                System.out.println("Trade was successful");
+            }
+            return GameState.LOCATION_MENU;
+        }
+
+        return GameState.EXIT;
+    }
+
+    static GameState handleSell() {
+        System.out.println("\n\n\n\n\n");
+        System.out.println("+---------------------Sell---------------------+\n");
+
+        System.out.println("Selling: " + pendingTrade.getResource().getName() + "\n");
+
+        System.out.println("Choose an amount to sell");
+        System.out.print("-> ");
+
+        int amount = sc.nextInt();
+        int reward = ((pendingTrade.getValue() * amount)/100)*90;
+
+        if (handleTradeFinish(amount, reward)) {
+            if (player.removeCargo(pendingTrade.getResource(), amount)) {
+                player.addMoney(reward);
+                pendingTrade = null;
+                System.out.println("Trade was successful");
+            }
+            return GameState.LOCATION_MENU;
+        }
+
+        return GameState.EXIT;
+    }
+
+    static boolean handleTradeFinish(int amount, int money) {
+        System.out.println("\n\n\n\n\n");
+        System.out.println("+---------------------Confirm Trade---------------------+\n");
+
+        System.out.println("Selling: " + amount + "X " + pendingTrade.getResource().getName() + " for " + money + "$\n" );
+
+        System.out.println("[1] Confirm");
+        System.out.println("[0] Back");
+
+        switch (sc.nextInt()) {
+            case 1:
+                return true;
+            case 0:
+                return false;
+            default:
+                System.out.println("Value not allowed");
+                return false;
+        }
     }
 
     static GameState handleShipMenu() {
@@ -272,7 +389,10 @@ public class Main {
     static void runStockRebalancing(double travelTime) {
         for (Location location : locations) {
             for (LocationResource res : location.getResources()) {
-                double production = res.getLocalRichness() * (travelTime / REBALANCE_CONST);
+                double production;
+                if (res.getLocalRichness() > 0.1) {
+                    production = res.getLocalRichness() * (travelTime / REBALANCE_CONST);
+                } else production = 0;
                 double consumption = res.getLocalStock() * CONSUMPTION_RATE * travelTime;
                 res.setLocalStock(res.getLocalStock() + production - consumption);
             }
@@ -285,7 +405,7 @@ public class Main {
             for (LocationResource res : location.getResources()) {
                 System.out.print(res.getResource().getName() + " : " + res.getLocalStock() + "/" + res.getMaxStock() + " | ");
             }
-            System.out.println("\n");
+            System.out.println();
         }
 
         for (int i = locations.length; i > 0; i--) {

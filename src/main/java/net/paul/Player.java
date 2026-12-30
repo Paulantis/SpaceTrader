@@ -1,11 +1,14 @@
 package net.paul;
 
+import java.util.HashMap;
+
 public class Player {
-    private int cargoSize;
-    private Resource[] cargo = new Resource[cargoSize];
+    private int cargoSize = 20;
     private Location currentPosition;
     private int money;
     private double speed = 0.05;
+
+    private static HashMap<Resource, Integer> cargo = new HashMap<>();
 
     Player(Location currentPosition, int money) {
         this.currentPosition = currentPosition;
@@ -21,6 +24,14 @@ public class Player {
 
     int getMoney() {
         return money;
+    }
+
+    void addMoney(int amount) {
+        this.money += amount;
+    }
+
+    void removeMoney(int amount) {
+        this.money -= amount;
     }
 
     double getSpeed() {
@@ -41,4 +52,47 @@ public class Player {
         return distance / speed;
     }
 
+    int getAmount(Resource resource) {
+        return cargo.getOrDefault(resource, 0);
+    }
+
+    int getUsedCargo() {
+        int used = 0;
+        for (int amount : cargo.values()) {
+            used += amount;
+        }
+        return used;
+    }
+
+    int getFreeCargo() {
+        return cargoSize - getUsedCargo();
+    }
+
+    boolean addCargo(Resource resource, int amount) {
+        if (amount != 0) {
+            if (amount <= getFreeCargo()) {
+                cargo.put(resource, getAmount(resource) + amount);
+                return true;
+            } else {
+                System.out.println("Not enough Space to store Cargo");
+            }
+        } else {
+            System.out.println("Amount can not be 0");
+        }
+        return false;
+    }
+
+    boolean removeCargo(Resource resource, int amount) {
+        if (amount != 0) {
+            if (amount <= getUsedCargo()) {
+                cargo.put(resource, getAmount(resource) - amount);
+                return true;
+            } else {
+                System.out.println("Amount exceeds your stock");
+            }
+        } else {
+            System.out.println("Amount can not be 0");
+        }
+        return false;
+    }
 }
