@@ -68,6 +68,10 @@ public class Player {
         return cargoSize - getUsedCargo();
     }
 
+    int getCargoSize() {
+        return cargoSize;
+    }
+
     boolean addCargo(Resource resource, int amount) {
         if (amount != 0) {
             if (amount <= getFreeCargo()) {
@@ -84,7 +88,7 @@ public class Player {
 
     boolean removeCargo(Resource resource, int amount) {
         if (amount != 0) {
-            if (amount <= getUsedCargo()) {
+            if (amount <= getAmount(resource)) {
                 cargo.put(resource, getAmount(resource) - amount);
                 return true;
             } else {

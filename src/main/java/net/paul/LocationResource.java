@@ -8,7 +8,6 @@ public class LocationResource {
     private Resource resource;
     private double demand;
     private int value;
-    private boolean available;
 
 
     LocationResource(double localRichness, int localInitialStock, Resource resource) {
@@ -20,13 +19,6 @@ public class LocationResource {
 
     Resource getResource() {
         return resource;
-    }
-
-    boolean getAvailable() {
-        if (localStock >= 1) {
-            return true;
-        }
-        return false;
     }
 
     double getDemand() {
